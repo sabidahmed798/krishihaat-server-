@@ -10,10 +10,19 @@ interface AuthRequest<P = ParamsDictionary> extends Request<P> {
 
 const createBatch = async (req: AuthRequest, res: Response) => {
   try {
-    const result = await BatchServices.createBatch({
-      ...req.body,
-      operatorEmail: req.user?.email,
-    });
+    const operator = req.operator;
+
+    if (!operator) {
+      res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+      return;
+    }
+
+    // operatorName / operatorEmail / farmName always come from the session
+    // (verified by the middleware), never from the request body.
+    const result = await BatchServices.createBatch(req.body, operator);
 
     res.status(201).json({
       success: true,
@@ -28,7 +37,6 @@ const createBatch = async (req: AuthRequest, res: Response) => {
     });
   }
 };
-
 
 const getAllBatches = async (req: Request, res: Response) => {
   try {
@@ -55,7 +63,6 @@ const getAllBatches = async (req: Request, res: Response) => {
     });
   }
 };
-
 
 const getSingleBatch = async (req: Request<{ id: string }>, res: Response) => {
   try {
@@ -92,7 +99,34 @@ const getOperatorBatches = async (
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: "Failed to retrieve operator batches",
+      message:
+        error instanceof Error ? error.message : "Failed to retrieve operator batches",
+    });
+  }
+};
+
+const getBatchOrders = async (
+  req: AuthRequest<{ id: string }>,
+  res: Response
+) => {
+  try {
+    const result = await BatchServices.getBatchOrders(
+      req.params.id,
+      req.user!.email
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Batch orders retrieved successfully",
+      data: result,
+    });
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Failed to retrieve batch orders";
+
+    res.status(message === "Batch not found" || message === "Invalid batch ID" ? 404 : 400).json({
+      success: false,
+      message,
     });
   }
 };
@@ -131,10 +165,12 @@ const deleteBatch = async (req: AuthRequest<{ id: string }>, res: Response) => {
       ...result,
     });
   } catch (error) {
-    res.status(400).json({
+    const message =
+      error instanceof Error ? error.message : "Batch deletion failed";
+
+    res.status(message === "Batch not found" || message === "Invalid batch ID" ? 404 : 400).json({
       success: false,
-      message:
-        error instanceof Error ? error.message : "Batch deletion failed",
+      message,
     });
   }
 };
@@ -169,6 +205,7 @@ export const BatchControllers = {
   getAllBatches,
   getSingleBatch,
   getOperatorBatches,
+  getBatchOrders,
   updateBatch,
   deleteBatch,
   updateBatchStatus,
