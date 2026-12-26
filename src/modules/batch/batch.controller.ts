@@ -145,10 +145,12 @@ const updateBatch = async (req: AuthRequest<{ id: string }>, res: Response) => {
       data: result,
     });
   } catch (error) {
-    res.status(400).json({
+    const message =
+      error instanceof Error ? error.message : "Batch update failed";
+
+    res.status(message === "Batch not found" || message === "Invalid batch ID" ? 404 : 400).json({
       success: false,
-      message:
-        error instanceof Error ? error.message : "Batch update failed",
+      message,
     });
   }
 };
@@ -192,10 +194,12 @@ const updateBatchStatus = async (
       data: result,
     });
   } catch (error) {
-    res.status(400).json({
+    const message =
+      error instanceof Error ? error.message : "Status update failed";
+
+    res.status(message === "Batch not found" || message === "Invalid batch ID" ? 404 : 400).json({
       success: false,
-      message:
-        error instanceof Error ? error.message : "Status update failed",
+      message,
     });
   }
 };

@@ -9,7 +9,9 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "type-check": "tsc --noEmit",
-    "seed:batches": "tsx scripts/seed-batches.ts"
+    "seed:batches": "tsx scripts/seed-batches.ts",
+    "migrate:db": "node scripts/migrate-to-client-db.mjs",
+    "test:api": "node scripts/e2e-api-test.mjs"
   },
   "keywords": [],
   "author": "",
